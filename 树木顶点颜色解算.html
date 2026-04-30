@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>ST-STATION 终极资产转换站 v60.28 (叶片锚定版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/fflate@0.8.0/browser/index.js"></script>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <style>
+        .loading-dots::after { content: ''; animation: dots 1.5s steps(4, end) infinite; }
+        @keyframes dots { 0%, 20% { content: ''; } 40% { content: '.'; } 60% { content: '..'; } 80%, 100% { content: '...'; } }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        
+        .radio-btn input[type="radio"] { display: none; }
+        .radio-btn label { display: block; text-align: center; padding: 8px 0; font-size: 11px; font-weight: bold; border-radius: 6px; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
+        .radio-btn input[type="radio"]:checked + label.mode-wind { background: #0f172a; color: #38bdf8; border-color: #0284c7; box-shadow: inset 0 0 15px rgba(14,165,233,0.4); }
+        .radio-btn input[type="radio"]:checked + label.mode-normal { background: #334155; color: white; border-color: #475569; }
+        .radio-btn input[type="radio"]:checked + label.mode-rgb { background: #1e293b; color: white; border-color: #94a3b8; box-shadow: inset 0 0 10px rgba(255,255,255,0.1); }
+        .radio-btn input[type="radio"]:checked + label.mode-r { background: #450a0a; color: #fca5a5; border-color: #ef4444; box-shadow: inset 0 0 15px rgba(239,68,68,0.3); }
+        .radio-btn input[type="radio"]:checked + label.mode-g { background: #052e16; color: #86efac; border-color: #22c55e; box-shadow: inset 0 0 15px rgba(34,197,94,0.3); }
+        .radio-btn input[type="radio"]:checked + label.mode-b { background: #172554; color: #93c5fd; border-color: #3b82f6; box-shadow: inset 0 0 15px rgba(59,130,246,0.3); }
+        .radio-btn input[type="radio"]:checked + label.mode-a { background: #3b0764; color: #d8b4fe; border-color: #a855f7; box-shadow: inset 0 0 15px rgba(168,85,247,0.3); }
+
+        .uv-btn input[type="radio"] { display: none; }
+        .uv-btn label { display: flex; align-items: center; justify-content: center; padding: 6px; font-size: 9px; background: #1e293b; color: #94a3b8; border: 1px solid #334155; border-radius: 4px; cursor: pointer; transition: all 0.2s; }
+        .uv-btn input[type="radio"]:checked + label { background: #0f172a; color: #38bdf8; border-color: #38bdf8; box-shadow: inset 0 0 8px rgba(56,189,248,0.2); }
+        
+        .mode-switch input[type="radio"] { display: none; }
+        .mode-switch label { flex: 1; text-align: center; padding: 10px 0; font-size: 12px; font-weight: 900; background: #1e293b; color: #64748b; cursor: pointer; transition: all 0.3s; border-bottom: 2px solid transparent; }
+        .mode-switch input[type="radio"]:checked + label.switch-tree { color: #38bdf8; background: #0f172a; border-bottom-color: #38bdf8; text-shadow: 0 0 10px rgba(56,189,248,0.5); }
+        .mode-switch input[type="radio"]:checked + label.switch-grass { color: #34d399; background: #064e3b; border-bottom-color: #34d399; text-shadow: 0 0 10px rgba(52,211,153,0.5); }
+
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 10px; width: 10px; border-radius: 50%; background: #cbd5e1; cursor: pointer; box-shadow: 0 0 5px rgba(255,255,255,0.5); }
+        .slider-tree::-webkit-slider-thumb { background: #38bdf8; box-shadow: 0 0 5px #38bdf8; }
+        .slider-grass::-webkit-slider-thumb { background: #34d399; box-shadow: 0 0 5px #34d399; }
+        .slider-axis::-webkit-slider-thumb { background: #a855f7; box-shadow: 0 0 5px #a855f7; }
+        .slider-brush::-webkit-slider-thumb { background: #f472b6; box-shadow: 0 0 5px #f472b6; }
+        
+        .console-line { animation: fadeIn 0.2s ease-out; word-break: break-all; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+        .no-select { user-select: none; -webkit-user-select: none; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 overflow-hidden selection:bg-sky-500/30">
+
+    <div class="absolute top-4 left-4 bottom-4 z-20 p-5 pr-4 rounded-2xl bg-slate-900/95 border border-slate-700 shadow-2xl w-[400px] flex flex-col overflow-hidden backdrop-blur-md">
+        
+        <div class="flex mode-switch flex-none mb-4">
+            <input type="radio" name="bakeMode" id="modeTree" value="tree" checked>
+            <label for="modeTree" class="switch-tree rounded-tl-lg">🌲 树木生态模式</label>
+            <input type="radio" name="bakeMode" id="modeGrass" value="grass">
+            <label for="modeGrass" class="switch-grass rounded-tr-lg">🌾 草地植被模式</label>
+        </div>
+        
+        <div class="flex-1 overflow-y-auto pr-1">
+            <div class="flex justify-between items-start mb-1">
+                <h1 class="text-white font-black text-lg tracking-tight">ST-STATION <span class="text-sky-400 text-xs px-1 bg-sky-400/10 border border-sky-400/30 rounded">v60.26 释放束缚版</span></h1>
+            </div>
+            <p class="text-[10px] text-emerald-400 mb-4 font-bold" id="modeDesc">✓ 柔和流体力学 | ✓ 解除枝条隐形墙碰撞 | ✓ V60.10真理内核</p>
+
+            <div id="dropZone" class="relative group border-2 border-dashed border-slate-600 p-4 rounded-xl text-center cursor-pointer hover:border-sky-500 hover:bg-sky-500/5 transition-all text-[11px] font-bold text-slate-300 overflow-hidden">
+                <div id="dropText" class="relative z-10 transition-colors">拖入 FBX 模型 (如UI未加载请刷新)</div>
+                <div id="loadingOverlay" class="absolute inset-0 bg-slate-800/90 flex flex-col items-center justify-center text-sky-400 opacity-0 pointer-events-none transition-opacity">
+                    <span id="loadingMsg">疯狂榨取算力中<span class="loading-dots"></span></span>
+                </div>
+            </div>
+
+            <div class="mt-3 flex gap-2">
+                <div class="flex-1 bg-black/40 border border-white/5 rounded-lg p-2 text-center">
+                    <p class="text-[8px] text-slate-500 font-bold uppercase tracking-wider mb-0.5">Vertices</p>
+                    <p id="statVerts" class="text-xs text-white font-mono">0</p>
+                </div>
+                <div class="flex-1 bg-black/40 border border-white/5 rounded-lg p-2 text-center">
+                    <p class="text-[8px] text-slate-500 font-bold uppercase tracking-wider mb-0.5">Triangles</p>
+                    <p id="statTris" class="text-xs text-white font-mono">0</p>
+                </div>
+            </div>
+
+            <div id="sysConsole" class="mt-3 bg-black border border-slate-700 rounded-lg h-28 p-2 overflow-y-auto font-mono text-[9px] leading-relaxed hidden shadow-inner">
+                <div class="text-slate-500 mb-1">ST-ENGINE [v60.26] System Log Initialize...</div>
+            </div>
+
+            <div class="mt-3 space-y-3">
+                <div class="bg-black/30 p-2 rounded border border-sky-900/30">
+                    <div class="flex justify-between items-center mb-1">
+                        <p class="text-[9px] text-sky-500 font-bold">🤖 智能材质分配器:</p>
+                    </div>
+                    <div id="detectedNamesUI" class="space-y-1">
+                        <p class="text-[9px] text-slate-500 font-mono">等待导入模型以识别材质...</p>
+                    </div>
+                </div>
+
+                <div id="treeSettings" class="bg-slate-800/40 p-3 rounded-lg border border-slate-700/50 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] text-slate-400 w-8">树干:</span>
+                        <div class="flex-1 relative">
+                            <input type="text" id="trunkKeys" value="trunk, bark, stem, spine" class="w-full bg-slate-900/80 text-[10px] text-white p-1.5 pr-6 rounded border border-slate-700 focus:border-sky-500 outline-none transition-colors">
+                            <button onclick="document.getElementById('trunkKeys').value=''; localStorage.setItem('st_trunk_keys', '');" class="absolute right-1 top-1/2 -translate-y-1/2 text-slate-500 hover:text-red-400 p-1 text-[10px] leading-none" title="清空">✕</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] text-slate-400 w-8">枝条:</span>
+                        <div class="flex-1 relative">
+                            <input type="text" id="branchKeys" value="branch, twig, needle" class="w-full bg-slate-900/80 text-[10px] text-white p-1.5 pr-6 rounded border border-slate-700 focus:border-sky-500 outline-none transition-colors">
+                            <button onclick="document.getElementById('branchKeys').value=''; localStorage.setItem('st_branch_keys', '');" class="absolute right-1 top-1/2 -translate-y-1/2 text-slate-500 hover:text-red-400 p-1 text-[10px] leading-none" title="清空">✕</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] text-slate-400 w-8">叶片:</span>
+                        <div class="flex-1 relative">
+                            <input type="text" id="leafKeys" value="leaf, frond, conifer" class="w-full bg-slate-900/80 text-[10px] text-white p-1.5 pr-6 rounded border border-slate-700 focus:border-sky-500 outline-none transition-colors">
+                            <button onclick="document.getElementById('leafKeys').value=''; localStorage.setItem('st_leaf_keys', '');" class="absolute right-1 top-1/2 -translate-y-1/2 text-slate-500 hover:text-red-400 p-1 text-[10px] leading-none" title="清空">✕</button>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-1 pt-2 border-t border-slate-700/50">
+                        <p class="text-[9px] text-slate-400 mb-1">🍂 <span class="text-orange-400 font-bold">叶片生长支点 (已适配翻转后UV)</span>:</p>
+                        <div class="grid grid-cols-4 gap-1">
+                            <div class="uv-btn"><input type="radio" name="uvMode" id="uvVmin" value="vmin" checked><label for="uvVmin">底部</label></div>
+                            <div class="uv-btn"><input type="radio" name="uvMode" id="uvVmax" value="vmax"><label for="uvVmax">顶部</label></div>
+                            <div class="uv-btn"><input type="radio" name="uvMode" id="uvUmin" value="umin"><label for="uvUmin">左侧</label></div>
+                            <div class="uv-btn"><input type="radio" name="uvMode" id="uvUmax" value="umax"><label for="uvUmax">右侧</label></div>
+                        </div>
+                    </div>
+
+                    <div class="mt-2 pt-2 border-t border-slate-700/50">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="flex items-center gap-2 text-[10px] text-pink-400 font-bold cursor-pointer hover:text-pink-300 transition-colors">
+                                <input type="checkbox" id="cbEnableBrush" class="form-checkbox h-3 w-3 text-pink-500 rounded border-slate-600 bg-slate-900 transition-colors">
+                                🖌️ 开启上帝之手 (专业画刷)
+                            </label>
+                            <button id="btnUndo" class="hidden px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-[9px] text-slate-300 rounded border border-slate-600 transition-colors">↩️ 撤销 (Ctrl+Z)</button>
+                        </div>
+                        <div id="brushControls" class="hidden space-y-2 p-2 bg-slate-900/60 rounded-lg border border-pink-900/40">
+                            <div class="text-[8px] text-slate-400 leading-tight mb-2 space-y-0.5">
+                                <p><span class="text-pink-400 font-bold">左键</span>: 涂抹</p>
+                                <p><span class="text-pink-400 font-bold">[Shift]+左键</span>: 橡皮擦(目标变0)</p>
+                                <p><span class="text-sky-400 font-bold">[Alt]+左键点击</span>: 💉 吸取当前位置力度</p>
+                                <p><span class="text-emerald-400 font-bold">右键拖拽</span>: 旋转视角</p>
+                            </div>
+                            
+                            <div class="flex items-center gap-2">
+                                <span class="text-[9px] text-slate-400 w-8">通道:</span>
+                                <select id="brushChannel" class="flex-1 bg-slate-800 text-[9px] text-white p-1 rounded border border-slate-700 outline-none focus:border-pink-500">
+                                    <option value="1">🌿 树枝 (G) - 弯曲权重</option>
+                                    <option value="2">🍂 树叶 (B) - 颤动权重</option>
+                                    <option value="0">🪵 树干 (R) - 根部权重</option>
+                                </select>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <span class="text-[9px] text-pink-300 font-bold w-8">模式:</span>
+                                <select id="brushMode" class="flex-1 bg-slate-800 text-[9px] text-white p-1 rounded border border-slate-700 outline-none focus:border-pink-500">
+                                    <option value="replace">🎯 替换 (平滑晕染至目标力度)</option>
+                                    <option value="add">➕ 叠加 (粗暴累加/减弱)</option>
+                                </select>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <span class="text-[9px] text-slate-400 w-8">半径:</span>
+                                <input type="range" id="slBrushRadius" min="0.5" max="50" step="0.5" value="10.0" class="flex-1 h-1 bg-slate-800 appearance-none slider-brush">
+                            </div>
+                            
+                            <div class="flex items-center gap-2">
+                                <span class="text-[9px] text-pink-300 font-bold w-8">目标力度:</span>
+                                <input type="range" id="slBrushStrength" min="0.000" max="1.0" step="0.001" value="0.1" class="flex-1 h-1 bg-slate-800 appearance-none slider-brush">
+                                <span id="valBrushStrength" class="text-[9px] text-pink-400 w-6 text-right font-mono">0.100</span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <span class="text-[9px] text-slate-400 w-8" title="1.0为喷枪般的极致柔和过渡，0.0为马克笔般的生硬边缘">边缘虚化:</span>
+                                <input type="range" id="slBrushSoftness" min="0.0" max="1.0" step="0.05" value="0.8" class="flex-1 h-1 bg-slate-800 appearance-none slider-brush">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-2 pt-2 border-t border-slate-700/50">
+                        <label class="flex items-center gap-2 text-[10px] text-purple-400 font-bold cursor-pointer mb-2 hover:text-purple-300">
+                            <input type="checkbox" id="cbCustomAxis" class="form-checkbox h-3 w-3 text-purple-500 rounded border-slate-600 bg-slate-900 transition-colors">
+                            🧭 开启自定义生长轴 (应对倾斜树木)
+                        </label>
+                        <div id="customAxisControls" class="hidden space-y-2 p-2 bg-slate-900/60 rounded-lg border border-purple-900/40">
+                            <p class="text-[8px] text-purple-300 font-bold mb-1">🖱️ 提示：开启后，直接在右侧 3D 视图中点击红蓝小球进行拖拽！</p>
+                            <div>
+                                <span class="text-[8px] text-red-400 font-bold">🔴 起点 (树根锚点 / 不移动部位)</span>
+                                <div class="grid grid-cols-3 gap-2 mt-1">
+                                    <div class="flex items-center gap-1"><span class="text-[8px] text-slate-500">X</span><input type="range" id="slStartX" min="-50" max="150" value="50" class="flex-1 h-1 bg-slate-800 appearance-none slider-axis"></div>
+                                    <div class="flex items-center gap-1"><span class="text-[8px] text-slate-500">Y</span><input type="range" id="slStartY" min="-50" max="150" value="0" class="flex-1 h-1 bg-slate-800 appearance-none slider-axis"></div>
+                                    <div class="flex items-center gap-1"><span class="text-[8px] text-slate-500">Z</span><input type="range" id="slStartZ" min="-50" max="150" value="50" class="flex-1 h-1 bg-slate-800 appearance-none slider-axis"></div>
+                                </div>
+                            </div>
+                            <div class="pt-1 border-t border-slate-800">
+                                <span class="text-[8px] text-blue-400 font-bold">🔵 终点 (树冠顶点 / 摇摆最剧烈部位)</span>
+                                <div class="grid grid-cols-3 gap-2 mt-1">
+                                    <div class="flex items-center gap-1"><span class="text-[8px] text-slate-500">X</span><input type="range" id="slEndX" min="-50" max="150" value="50" class="flex-1 h-1 bg-slate-800 appearance-none slider-axis"></div>
+                                    <div class="flex items-center gap-1"><span class="text-[8px] text-slate-500">Y</span><input type="range" id="slEndY" min="-50" max="150" value="100" class="flex-1 h-1 bg-slate-800 appearance-none slider-axis"></div>
+                                    <div class="flex items-center gap-1"><span class="text-[8px] text-slate-500">Z</span><input type="range" id="slEndZ" min="-50" max="150" value="50" class="flex-1 h-1 bg-slate-800 appearance-none slider-axis"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="grassSettings" class="bg-emerald-900/20 p-3 rounded-lg border border-emerald-700/50 space-y-2 hidden">
+                    <p class="text-[10px] text-emerald-300 font-bold mb-2">💡 草地模式极其安全！无需指定材质，将自动对所有网格执行高度渐变物理映射！</p>
+                </div>
+
+                <div class="bg-slate-800/40 p-3 rounded-lg border border-slate-700/50 space-y-2" id="commonParams">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[9px] text-slate-400 w-12" id="lblStiff">树干刚度:</span>
+                        <input type="range" id="slTrunkStiff" min="0.5" max="5.0" step="0.1" value="2.0" class="flex-1 h-1 bg-slate-900 rounded appearance-none slider-tree">
+                        <span id="valTrunkStiff" class="text-[9px] text-sky-400 w-6 text-right font-mono">2.0</span>
+                    </div>
+
+                    <div class="flex items-center gap-2" id="rowBranch">
+                        <span class="text-[9px] text-slate-400 w-12">枝条乘数:</span>
+                        <input type="range" id="slBranchFlex" min="0.1" max="5.0" step="0.1" value="1.0" class="flex-1 h-1 bg-slate-900 rounded appearance-none slider-tree">
+                        <span id="valBranchFlex" class="text-[9px] text-sky-400 w-6 text-right font-mono">1.0</span>
+                    </div>
+
+                    <div class="flex items-center gap-2" id="rowBranchFalloff">
+                        <span class="text-[9px] text-cyan-300 w-12 font-bold" title="值越大，只有尖端越软。">枝条过渡:</span>
+                        <input type="range" id="slBranchFalloff" min="0.2" max="3.0" step="0.1" value="1.2" class="flex-1 h-1 bg-slate-900 rounded appearance-none slider-tree">
+                        <span id="valBranchFalloff" class="text-[9px] text-cyan-400 w-6 text-right font-mono">1.2</span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="text-[9px] text-slate-400 w-12" id="lblLeaf">叶片颤动:</span>
+                        <input type="range" id="slLeafFlex" min="0.0" max="1.0" step="0.05" value="0.15" class="flex-1 h-1 bg-slate-900 rounded appearance-none slider-tree">
+                        <span id="valLeafFlex" class="text-[9px] text-sky-400 w-6 text-right font-mono">0.15</span>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-2 border-t border-slate-700/50">
+                        <span class="text-[9px] text-orange-400 w-12 font-bold">阵风强度:</span>
+                        <input type="range" id="slGust" min="0.0" max="5.0" step="0.1" value="1.5" class="flex-1 h-1 bg-slate-900 rounded appearance-none slider-tree">
+                        <span id="valGust" class="text-[9px] text-orange-400 w-6 text-right font-mono">1.5</span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="text-[9px] text-orange-400 w-12 font-bold">阵风偏移:</span>
+                        <input type="range" id="slGustSwirl" min="0.0" max="2.0" step="0.05" value="0.5" class="flex-1 h-1 bg-slate-900 rounded appearance-none slider-tree">
+                        <span id="valGustSwirl" class="text-[9px] text-orange-400 w-6 text-right font-mono">0.50</span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="text-[9px] text-orange-400 w-12 font-bold">阵风频率:</span>
+                        <input type="range" id="slGustFreq" min="0.001" max="0.5" step="0.001" value="0.02" class="flex-1 h-1 bg-slate-900 rounded appearance-none slider-tree">
+                        <span id="valGustFreq" class="text-[9px] text-orange-400 w-6 text-right font-mono">0.020</span>
+                    </div>
+                </div>
+
+                <button id="btnProcess" class="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xs rounded-lg font-black shadow-lg shadow-emerald-900/40 transition-all uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed">
+                    1. 极速烘焙物理顶点色数据
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-3 pb-6" id="windPanel" style="display: none;">
+                <div class="bg-slate-900/80 p-3 rounded-lg border border-slate-700 shadow-inner">
+                    <p class="text-[10px] text-slate-300 font-bold uppercase mb-2 text-center tracking-widest">👁️ 实时预览中心</p>
+                    <div class="grid grid-cols-2 gap-2 mb-2">
+                        <div class="radio-btn">
+                            <input type="radio" name="viewMode" id="modeWind" value="-1.0" checked>
+                            <label for="modeWind" class="mode-wind text-sky-400 bg-slate-800 hover:bg-slate-700 py-2">🌬️ 实时阵风验证</label>
+                        </div>
+                        <div class="radio-btn">
+                            <input type="radio" name="viewMode" id="mode0" value="0.0">
+                            <label for="mode0" class="mode-normal text-slate-400 bg-slate-800 hover:bg-slate-700 py-2">🧊 静态白模</label>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 mb-2">
+                        <div class="radio-btn">
+                            <input type="radio" name="viewMode" id="mode1" value="1.0">
+                            <label for="mode1" class="mode-rgb text-slate-400 bg-slate-800 py-1.5 border border-slate-600">🎨 RGB 完整距离数据</label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-2">
+                        <div class="radio-btn"><input type="radio" name="viewMode" id="modeR" value="2.0"><label for="modeR" class="mode-r text-slate-400 bg-slate-800 py-1.5">R (干)</label></div>
+                        <div class="radio-btn"><input type="radio" name="viewMode" id="modeG" value="3.0"><label for="modeG" class="mode-g text-slate-400 bg-slate-800 py-1.5">G (枝)</label></div>
+                        <div class="radio-btn"><input type="radio" name="viewMode" id="modeB" value="4.0"><label for="modeB" class="mode-b text-slate-400 bg-slate-800 py-1.5">B (叶)</label></div>
+                        <div class="radio-btn"><input type="radio" name="viewMode" id="modeA" value="5.0"><label for="modeA" class="mode-a text-slate-400 bg-slate-800 py-1.5">A (相)</label></div>
+                    </div>
+
+                    <div id="miniWindControl" class="mt-3 pt-3 border-t border-slate-700/50 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[9px] text-sky-300">全局基础风</span>
+                            <input type="range" id="slWind" min="0" max="10" step="0.1" value="2.0" class="w-2/3 h-1 bg-slate-800 rounded appearance-none">
+                        </div>
+                        
+                        <div class="flex justify-between items-center no-select">
+                            <span class="text-[9px] text-sky-300">风向雷达</span>
+                            <div class="flex items-center gap-3">
+                                <span id="valDir" class="text-[10px] text-sky-400 font-mono w-8 text-right">0°</span>
+                                <div id="windDial" class="relative w-10 h-10 rounded-full bg-slate-900 border border-slate-600 cursor-pointer shadow-[inset_0_0_8px_rgba(0,0,0,0.8)] hover:border-sky-500 transition-colors touch-none">
+                                    <div class="absolute inset-0 flex items-center justify-center opacity-30 pointer-events-none">
+                                        <div class="w-full h-[1px] bg-sky-300"></div>
+                                        <div class="absolute h-full w-[1px] bg-sky-300"></div>
+                                    </div>
+                                    <div id="windPointer" class="absolute top-0 left-1/2 -translate-x-1/2 w-1 h-1/2 origin-bottom pointer-events-none">
+                                        <div class="w-2 h-2 bg-sky-400 rounded-full shadow-[0_0_8px_#38bdf8] -translate-x-[2px] -translate-y-1"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="btnExport" class="w-full py-4 bg-white hover:bg-emerald-400 text-slate-900 text-xs rounded-lg font-black transition-all shadow-xl shadow-white/10 uppercase tracking-wider mb-2">
+                    2. 导出纯净标准 GLB (无损输出)
+                </button>
+
+                <div class="bg-black/60 p-3 rounded-lg border border-emerald-900/50 space-y-2 mt-2">
+                    <div class="flex justify-between items-center mb-1 border-b border-emerald-900/50 pb-1">
+                        <p class="text-[10px] text-emerald-400 font-bold uppercase">✨ 3. UE5 Custom Node 终极着色器</p>
+                        <button id="btnCopy" class="text-[9px] bg-emerald-900/50 hover:bg-emerald-500 text-emerald-300 hover:text-white px-2 py-1 rounded transition-colors">📋 复制 HLSL</button>
+                    </div>
+                    <div class="text-[9px] text-slate-300 space-y-1.5 leading-relaxed">
+                        <p>⚠️ <b>Custom Node 需要 16 个原生 Inputs：</b><br>
+                        ColorR, ColorG, ColorB, ColorA, Time, WindDir, WindSpeed, WindIntensity, LeafFlutter, TrunkStiffness, BranchMultiplier, GustStrength, GustFrequency, GustSwirl, <b class="text-white bg-slate-700 px-1">WorldPosition</b>, <b class="text-white bg-slate-700 px-1">ObjectPosition</b>。<br>
+                        <b class="text-amber-400">⭐ V60.28: 叶片G=最近枝条G，叶片基础运动与枝条完全同步，不再脱离！</b> <b class="text-purple-400">ColorA=随机相位(0~1)</b></p>
+                    </div>
+                    <div class="bg-slate-900 p-2 rounded border border-slate-700 overflow-x-auto">
+                        <pre><code id="hlslCode" class="text-[8px] text-emerald-200 font-mono leading-tight">
+// 🌟 赛博神农 V60.28 - UE5 专用 HLSL (全向支持)
+float3 wpo = float3(0,0,0);
+float t_base = Time * WindSpeed; 
+
+float safeR = saturate(ColorR);
+float safeG = saturate(ColorG);
+float safeB = saturate(ColorB);
+float leafPhase = saturate(ColorA) * 6.28318; // 🌟 A通道 = 随机相位(0~1)，叶片/枝条异步颤动
+
+float gustPhase1 = dot(ObjectPosition, WindDir) * 0.005 - Time * GustFrequency;
+float gustPhase2 = dot(ObjectPosition, WindDir) * 0.003 - Time * GustFrequency * 0.732 + 1.5;
+
+float gustWave = sin(gustPhase1) * sin(gustPhase2);
+gustWave = max(0.0, gustWave);
+gustWave = pow(gustWave, 3.0); 
+
+float currentIntensity = WindIntensity * (1.0 + gustWave * GustStrength);
+
+float3 crossWind = normalize(cross(WindDir, float3(0, 0, 1)) + float3(0.001, 0, 0)); 
+float dirNoise = sin(gustPhase1 * 1.7) * cos(gustPhase2 * 2.3);
+float3 dynWindDir = normalize(WindDir + crossWind * dirNoise * GustSwirl);
+
+// 1. 树干 & 草身 (宏观推移)
+float trunkWave = sin(t_base * 0.5 - safeR * 1.5);
+float trunkWeight = pow(safeR, TrunkStiffness);
+float3 trunkMove = dynWindDir * (trunkWave + 1.0) * trunkWeight * 1.5 * currentIntensity;
+
+// 2. 树枝中观推移 (连续幂曲线根部锚定版)
+float branchWave1 = sin(t_base * 1.2 - safeR * 2.5);
+float branchWave2 = cos(t_base * 0.8 + safeR * 1.5);
+
+// 🌟 V60.28: 叶片G通道已修正为最近枝条的G值，叶片基础运动与枝条完全同步
+// 根部锚定：G通道使用pow(x, 2.5*branchFalloff)连续曲线
+// 靠近树干的顶点G值自然趋向0，无阶跃过渡
+// R值混合仅限0~0.15极小范围，严格限制在枝条根部接缝处
+float anchoredG = safeG;
+
+float3 branchPush = dynWindDir * branchWave1; 
+float3 branchBounce = float3(0, 0, 1) * (branchWave2 * 0.5); 
+float3 branchMove = (branchPush + branchBounce) * anchoredG * 0.4 * currentIntensity * BranchMultiplier;
+
+// 柔和的自然下垂补偿，彻底移除生硬的隐形边界墙
+float2 localXY = WorldPosition.xy - ObjectPosition.xy;
+float outwardMove = dot(branchMove.xy, normalize(localXY + 0.001));
+
+if (outwardMove > 0.0) {
+    branchMove.z -= outwardMove * 0.3 * safeG;
+}
+
+// 3. 树叶 & 草尖 (末端颤动)
+float leafWave = sin(t_base * 8.0 + leafPhase * 2.0) * cos(t_base * 11.0 + leafPhase);
+float3 leafMove = (dynWindDir + float3(0,0,1)) * leafWave * safeB * currentIntensity * LeafFlutter;
+
+wpo = trunkMove + branchMove + leafMove;
+return wpo;
+                        </code></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+        import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+        import { TransformControls } from 'three/addons/controls/TransformControls.js';
+
+        let scene, camera, renderer, controls, plantContainer, rawModel, dirLight;
+        const loader = new FBXLoader();
+        
+        const clock = new THREE.Clock();
+        const u = { 
+            viewMode: { value: -1.0 }, time: { value: 0.0 }, windStrength: { value: 2.0 }, windAngle: { value: 0.0 },
+            modelH: { value: 10.0 }, leafFlex: { value: 0.15 }, trunkStiffness: { value: 2.0 }, branchFlex: { value: 1.0 },
+            gustStrength: { value: 1.5 }, gustFreq: { value: 0.02 }, gustSwirl: { value: 0.5 },
+            objectPos: { value: new THREE.Vector3() }
+        };
+
+        let currentMode = 'tree'; 
+        let currentBox = new THREE.Box3(); 
+
+        let startHelper, endHelper, axisLine, axisGroup;
+        let transformControl, raycaster, mouse;
+
+        // 🌟 上帝之手：画刷系统变量
+        let brushCursor;
+        let isBrushing = false;
+        let brushParams = { enabled: false, radius: 10.0, strength: 0.1, softness: 0.8, channel: 1, mode: 'replace' };
+        let bakedMeshes = []; 
+        let undoStack = [];
+        
+        function saveUndoState() {
+            let state = [];
+            bakedMeshes.forEach(mesh => {
+                state.push({
+                    mesh: mesh,
+                    colors: new Float32Array(mesh.geometry.attributes.color.array)
+                });
+            });
+            undoStack.push(state);
+            if (undoStack.length > 20) undoStack.shift();
+            document.getElementById('btnUndo').style.display = 'inline-block';
+        }
+        
+        window.performUndo = function() {
+            if (undoStack.length > 0) {
+                let state = undoStack.pop();
+                state.forEach(item => {
+                    const colorAttr = item.mesh.geometry.attributes.color;
+                    colorAttr.array.set(item.colors);
+                    colorAttr.needsUpdate = true;
+                });
+                logMsg("↩️ 已撤销上一步涂抹", true);
+                if(undoStack.length === 0) document.getElementById('btnUndo').style.display = 'none';
+            } else {
+                logMsg("⚠️ 没有可以撤销的操作了", false, false, true);
+            }
+        };
+
+        window.addEventListener('keydown', (e) => {
+            if (brushParams.enabled && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                window.performUndo();
+            }
+        });
+
+        window.assignMaterialTo = function(targetId, matName) {
+            const input = document.getElementById(targetId);
+            let vals = input.value.toLowerCase().split(',').map(s=>s.trim()).filter(s=>s);
+            const matLower = matName.toLowerCase();
+            if(!vals.includes(matLower)) {
+                let current = input.value.trim();
+                if(current && !current.endsWith(',')) current += ', ';
+                input.value = current + matName;
+                localStorage.setItem('st_' + targetId, input.value);
+                const label = targetId.includes('trunk') ? '树干' : (targetId.includes('branch') ? '枝条' : '叶片');
+                
+                const snifferHeader = document.querySelector('#detectedNamesUI').previousElementSibling.querySelector('p');
+                const origText = snifferHeader.innerText;
+                snifferHeader.innerText = `✅ [${matName}] -> ${label}`;
+                snifferHeader.classList.remove('text-sky-500');
+                snifferHeader.classList.add('text-emerald-400');
+                setTimeout(() => {
+                    snifferHeader.innerText = origText;
+                    snifferHeader.classList.remove('text-emerald-400');
+                    snifferHeader.classList.add('text-sky-500');
+                }, 1500);
+            }
+        };
+
+        function disposeHierarchy(node) {
+            if (!node) return;
+            node.traverse(child => {
+                if (child.isMesh) {
+                    // 释放原始材质（含纹理）
+                    if (child.userData.originalMaterials) {
+                        const origMats = Array.isArray(child.userData.originalMaterials) ? child.userData.originalMaterials : [child.userData.originalMaterials];
+                        origMats.forEach(m => { if(m && m.dispose) m.dispose(); });
+                        delete child.userData.originalMaterials;
+                    }
+                    if (child.geometry) child.geometry.dispose();
+                    if (child.material) {
+                        if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+                        else child.material.dispose();
+                    }
+                }
+            });
+            if (node.parent) node.parent.remove(node);
+        }
+
+        init();
+        animate();
+
+        async function logMsg(msg, isSuccess = false, isError = false, isWarning = false) {
+            const cons = document.getElementById('sysConsole');
+            cons.style.display = 'block';
+            let color = "text-emerald-400";
+            if (isError) color = "text-red-400 font-bold";
+            else if (isWarning) color = "text-amber-400 font-bold bg-amber-900/30 p-1 rounded";
+            else if (isSuccess) color = "text-sky-400 font-bold";
+            
+            const line = document.createElement('div');
+            line.className = `console-line ${color}`;
+            line.textContent = `[${new Date().toLocaleTimeString().split(' ')[0]}] ${msg}`;
+            cons.appendChild(line);
+            // 限制日志行数，防止DOM过大
+            while (cons.children.length > 200) cons.removeChild(cons.firstChild);
+            cons.scrollTop = cons.scrollHeight;
+            return new Promise(resolve => setTimeout(resolve, 20));
+        }
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xe2e8f0); 
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 1, 1000000);
+            camera.position.set(150, 150, 150);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.NoToneMapping;
+            document.body.appendChild(renderer.domElement);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            
+            const hemiLight = new THREE.HemisphereLight( 0xffffff, 0x444444, 1.0 );
+            hemiLight.position.set( 0, 200, 0 );
+            scene.add( hemiLight );
+            
+            dirLight = new THREE.DirectionalLight( 0xffffff, 1.5 );
+            dirLight.position.set( 150, 250, 100 );
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            dirLight.shadow.bias = -0.0005;
+            scene.add( dirLight );
+
+            scene.add(new THREE.GridHelper(10000, 200, 0x94a3b8, 0xcbd5e1));
+
+            const shadowPlane = new THREE.Mesh(
+                new THREE.PlaneGeometry(50000, 50000),
+                new THREE.ShadowMaterial({ opacity: 0.15 })
+            );
+            shadowPlane.rotation.x = -Math.PI / 2;
+            shadowPlane.receiveShadow = true;
+            scene.add(shadowPlane);
+
+            plantContainer = new THREE.Group();
+            scene.add(plantContainer);
+
+            brushCursor = new THREE.Mesh(
+                new THREE.SphereGeometry(1, 32, 32),
+                new THREE.MeshBasicMaterial({ color: 0xf472b6, wireframe: true, transparent: true, opacity: 0.4, depthTest: false })
+            );
+            brushCursor.visible = false;
+            scene.add(brushCursor);
+
+            axisGroup = new THREE.Group();
+            const sphereGeo = new THREE.SphereGeometry(3, 16, 16);
+            startHelper = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({color: 0xff4444, depthTest: false}));
+            endHelper = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({color: 0x4444ff, depthTest: false}));
+            startHelper.renderOrder = 999; endHelper.renderOrder = 999;
+            
+            const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+            axisLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({color: 0x00ff00, depthTest: false, linewidth: 2}));
+            axisLine.renderOrder = 998;
+            
+            axisGroup.add(startHelper); axisGroup.add(endHelper); axisGroup.add(axisLine);
+            axisGroup.visible = false;
+            scene.add(axisGroup);
+
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            transformControl = new TransformControls(camera, renderer.domElement);
+            transformControl.addEventListener('dragging-changed', function (event) { 
+                if (!brushParams.enabled) controls.enabled = !event.value; 
+            });
+            transformControl.addEventListener('change', function () {
+                if (transformControl.object && currentBox && !currentBox.isEmpty()) {
+                    updateLineFromHelpers();
+                    updateSlidersFromHelpers();
+                }
+            });
+            scene.add(transformControl);
+
+            renderer.domElement.addEventListener('pointerdown', (event) => {
+                if (brushParams.enabled && bakedMeshes.length > 0) {
+                    mouse.x = (event.clientX / window.innerWidth) * 2 - 1; mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+                    raycaster.setFromCamera(mouse, camera);
+                    const intersects = raycaster.intersectObjects(bakedMeshes, false);
+                    
+                    if (intersects.length > 0) {
+                        if (event.altKey) {
+                            const face = intersects[0].face;
+                            const mesh = intersects[0].object;
+                            const colors = mesh.geometry.attributes.color.array;
+                            if(colors) {
+                                const val = colors[face.a * 4 + brushParams.channel];
+                                brushParams.strength = val;
+                                document.getElementById('slBrushStrength').value = val;
+                                document.getElementById('valBrushStrength').innerText = val.toFixed(3);
+                                logMsg(`💉 吸取 [${brushParams.channel === 1 ? '枝条' : (brushParams.channel === 2 ? '树叶' : '树干')}] 权重: ${val.toFixed(3)}`, true);
+                            }
+                            return;
+                        }
+
+                        if (event.button === 0) {
+                            saveUndoState(); 
+                            isBrushing = true;
+                            applyBrush(event);
+                            return;
+                        }
+                    }
+                }
+                
+                if (!document.getElementById('cbCustomAxis').checked || !axisGroup.visible) return;
+                mouse.x = (event.clientX / window.innerWidth) * 2 - 1; mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects([startHelper, endHelper]);
+                if (intersects.length > 0) transformControl.attach(intersects[0].object);
+                else if (!transformControl.dragging) transformControl.detach();
+            });
+
+            renderer.domElement.addEventListener('pointermove', (event) => {
+                if (brushParams.enabled && bakedMeshes.length > 0) {
+                    mouse.x = (event.clientX / window.innerWidth) * 2 - 1; mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+                    raycaster.setFromCamera(mouse, camera);
+                    const intersects = raycaster.intersectObjects(bakedMeshes, false);
+                    if (intersects.length > 0) {
+                        brushCursor.position.copy(intersects[0].point);
+                        brushCursor.scale.setScalar(brushParams.radius);
+                        brushCursor.visible = true;
+                    } else {
+                        brushCursor.visible = false;
+                    }
+
+                    if (isBrushing) applyBrush(event);
+                } else {
+                    brushCursor.visible = false;
+                }
+            });
+
+            renderer.domElement.addEventListener('pointerup', () => { isBrushing = false; });
+            renderer.domElement.addEventListener('pointerleave', () => { isBrushing = false; brushCursor.visible = false; });
+
+            document.querySelectorAll('input[name="bakeMode"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    currentMode = e.target.value;
+                    const btn = document.getElementById('btnProcess');
+                    const sliders = document.querySelectorAll('#commonParams input[type=range]');
+                    if (currentMode === 'tree') {
+                        document.getElementById('treeSettings').style.display = 'block'; document.getElementById('grassSettings').style.display = 'none';
+                        document.getElementById('rowBranch').style.display = 'flex'; document.getElementById('rowBranchFalloff').style.display = 'flex'; document.getElementById('lblStiff').innerText = '树干刚度:';
+                        document.getElementById('lblLeaf').innerText = '叶片颤动:'; document.getElementById('modeDesc').innerText = '✓ 柔和流体力学 | ✓ 解除枝条隐形墙碰撞 | ✓ V60.10真理内核';
+                        btn.innerText = '1. 极速烘焙物理数据 (树木)'; btn.className = 'w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xs rounded-lg font-black shadow-lg shadow-emerald-900/40 transition-all uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed';
+                        sliders.forEach(s => { s.classList.remove('slider-grass'); s.classList.add('slider-tree'); });
+                    } else {
+                        document.getElementById('treeSettings').style.display = 'none'; document.getElementById('grassSettings').style.display = 'block';
+                        document.getElementById('rowBranch').style.display = 'none'; document.getElementById('rowBranchFalloff').style.display = 'none'; document.getElementById('lblStiff').innerText = '草身硬度:';
+                        document.getElementById('lblLeaf').innerText = '草尖颤动:'; document.getElementById('modeDesc').innerText = '极简物理流体映射 | 绝对安全的独立通道';
+                        btn.innerText = '1. 极速烘焙物理数据 (草地)'; btn.className = 'w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xs rounded-lg font-black shadow-lg shadow-emerald-900/40 transition-all uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed';
+                        sliders.forEach(s => { s.classList.remove('slider-tree'); s.classList.add('slider-grass'); });
+                    }
+                });
+            });
+
+            const cbEnableBrush = document.getElementById('cbEnableBrush');
+            const brushControlsUI = document.getElementById('brushControls');
+            cbEnableBrush.addEventListener('change', (e) => {
+                brushParams.enabled = e.target.checked;
+                brushControlsUI.style.display = e.target.checked ? 'block' : 'none';
+                
+                if (e.target.checked) {
+                    controls.mouseButtons = { LEFT: THREE.MOUSE.NONE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+                } else {
+                    controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+                    brushCursor.visible = false;
+                }
+            });
+
+            document.getElementById('btnUndo').onclick = window.performUndo;
+            document.getElementById('slBrushRadius').oninput = (e) => brushParams.radius = parseFloat(e.target.value);
+            document.getElementById('slBrushStrength').oninput = (e) => { 
+                brushParams.strength = parseFloat(e.target.value);
+                document.getElementById('valBrushStrength').innerText = parseFloat(e.target.value).toFixed(3);
+            };
+            document.getElementById('slBrushSoftness').oninput = (e) => brushParams.softness = parseFloat(e.target.value);
+            document.getElementById('brushChannel').onchange = (e) => brushParams.channel = parseInt(e.target.value);
+            document.getElementById('brushMode').onchange = (e) => brushParams.mode = e.target.value;
+
+            const cbCustomAxis = document.getElementById('cbCustomAxis');
+            const customControls = document.getElementById('customAxisControls');
+            cbCustomAxis.addEventListener('change', (e) => {
+                customControls.style.display = e.target.checked ? 'block' : 'none';
+                axisGroup.visible = e.target.checked && rawModel != null;
+                if(e.target.checked) updateHelpersFromSliders(); else transformControl.detach(); 
+            });
+
+            const axisSliders = ['slStartX', 'slStartY', 'slStartZ', 'slEndX', 'slEndY', 'slEndZ'];
+            axisSliders.forEach(id => {
+                document.getElementById(id).addEventListener('input', () => { updateHelpersFromSliders(); if(transformControl.object) transformControl.updateMatrixWorld(); });
+            });
+
+            const savedTrunk = localStorage.getItem('st_trunk_keys'); const savedLeaf = localStorage.getItem('st_leaf_keys'); const savedBranch = localStorage.getItem('st_branch_keys');
+            if(savedTrunk) document.getElementById('trunkKeys').value = savedTrunk; if(savedLeaf) document.getElementById('leafKeys').value = savedLeaf; if(savedBranch) document.getElementById('branchKeys').value = savedBranch;
+
+            document.getElementById('trunkKeys').oninput = (e) => localStorage.setItem('st_trunk_keys', e.target.value);
+            document.getElementById('leafKeys').oninput = (e) => localStorage.setItem('st_leaf_keys', e.target.value);
+            document.getElementById('branchKeys').oninput = (e) => localStorage.setItem('st_branch_keys', e.target.value);
+            
+            document.getElementById('slBranchFlex').oninput = (e) => { document.getElementById('valBranchFlex').innerText = e.target.value; u.branchFlex.value = parseFloat(e.target.value); };
+            document.getElementById('slBranchFalloff').oninput = (e) => { document.getElementById('valBranchFalloff').innerText = e.target.value; }; 
+            document.getElementById('slLeafFlex').oninput = (e) => { document.getElementById('valLeafFlex').innerText = e.target.value; u.leafFlex.value = parseFloat(e.target.value); };
+            document.getElementById('slTrunkStiff').oninput = (e) => { document.getElementById('valTrunkStiff').innerText = e.target.value; u.trunkStiffness.value = parseFloat(e.target.value); };
+            document.getElementById('slGust').oninput = (e) => { document.getElementById('valGust').innerText = e.target.value; u.gustStrength.value = parseFloat(e.target.value); };
+            document.getElementById('slGustFreq').oninput = (e) => { document.getElementById('valGustFreq').innerText = parseFloat(e.target.value).toFixed(3); u.gustFreq.value = parseFloat(e.target.value); };
+            document.getElementById('slGustSwirl').oninput = (e) => { document.getElementById('valGustSwirl').innerText = parseFloat(e.target.value).toFixed(2); u.gustSwirl.value = parseFloat(e.target.value); };
+            
+            window.addEventListener('drop', handleDrop); window.addEventListener('dragover', e => e.preventDefault());
+            window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+            
+            document.getElementById('btnProcess').onclick = async () => {
+                const btn = document.getElementById('btnProcess'); if (btn.disabled) return; btn.disabled = true;
+                document.getElementById('loadingOverlay').style.opacity = 1; document.getElementById('loadingMsg').innerHTML = '极速解算纯净数据...<span class="loading-dots"></span>';
+                document.getElementById('sysConsole').innerHTML = ''; 
+                undoStack = []; 
+                document.getElementById('btnUndo').style.display = 'none';
+                await logMsg(`▶️ 启动 V60.10 绝对安全解算引擎 (${currentMode === 'tree' ? '树木轨道' : '草地轨道'})...`, true);
+                try { await applyWeightsAsync(); } catch (e) { await logMsg("❌ 解算发生致命错误: " + e.message, false, true); console.error(e); }
+                document.getElementById('loadingOverlay').style.opacity = 0; btn.disabled = false;
+            };
+
+            const radios = document.querySelectorAll('input[name="viewMode"]');
+            radios.forEach(radio => { radio.addEventListener('change', (e) => { const val = parseFloat(e.target.value); u.viewMode.value = val; document.getElementById('miniWindControl').style.display = (val === -1.0) ? 'block' : 'none'; }); });
+
+            document.getElementById('slWind').oninput = (e) => u.windStrength.value = parseFloat(e.target.value);
+            
+            const windDial = document.getElementById('windDial'); const windPointer = document.getElementById('windPointer'); const valDir = document.getElementById('valDir');
+            let isDraggingDial = false;
+            function updateDial(e) {
+                if (!isDraggingDial) return;
+                const rect = windDial.getBoundingClientRect(); const centerX = rect.left + rect.width / 2; const centerY = rect.top + rect.height / 2;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX; const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const dx = clientX - centerX; const dy = clientY - centerY;
+                let angleRad = Math.atan2(dy, dx); let angleDeg = angleRad * (180 / Math.PI) + 90; 
+                if (angleDeg < 0) angleDeg += 360;
+                angleDeg = Math.round(angleDeg); windPointer.style.transform = `translateX(-50%) rotate(${angleDeg}deg)`; valDir.innerText = angleDeg + '°'; u.windAngle.value = angleDeg;
+            }
+            windDial.addEventListener('mousedown', (e) => { isDraggingDial = true; updateDial(e); }); document.addEventListener('mousemove', updateDial); document.addEventListener('mouseup', () => { isDraggingDial = false; });
+            windDial.addEventListener('touchstart', (e) => { isDraggingDial = true; updateDial(e); }, {passive: false}); document.addEventListener('touchmove', (e) => { if(isDraggingDial) { e.preventDefault(); updateDial(e); } }, {passive: false}); document.addEventListener('touchend', () => { isDraggingDial = false; });
+
+            document.getElementById('btnExport').onclick = async () => {
+                if(!plantContainer) return;
+                await logMsg(`▶️ 开始打包无损原生 GLB 资产...`, true);
+                
+                new GLTFExporter().parse(plantContainer, (res) => {
+                    const blob = new Blob([res], {type: 'application/octet-stream'});
+                    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+                    a.download = currentMode === 'tree' ? 'UE_CyberShennong_Tree_V60.28_LeafAnchor.glb' : 'UE_CyberShennong_Grass_V60.28_LeafAnchor.glb'; 
+                    a.click();
+                    logMsg(`✅ GLB 资产打包完成！你精雕细琢的权重已无损包含！`, true);
+                }, function(err) {
+                    console.error(err);
+                    logMsg(`❌ 导出过程中发生错误！`, false, true);
+                }, { binary: true });
+            };
+
+            document.getElementById('btnCopy').onclick = () => {
+                const code = document.getElementById('hlslCode').innerText;
+                navigator.clipboard.writeText(code).then(() => {
+                    const btn = document.getElementById('btnCopy'); btn.innerText = "✅ 复制成功！"; btn.classList.add("bg-emerald-500", "text-white");
+                    setTimeout(() => { btn.innerText = "📋 复制 HLSL"; btn.classList.remove("bg-emerald-500", "text-white"); }, 2000);
+                });
+            };
+        }
+
+        function applyBrush(event) {
+            if (!brushCursor.visible) return;
+            const isErase = event.shiftKey;
+            
+            bakedMeshes.forEach(mesh => {
+                const colors = mesh.geometry.attributes.color;
+                const positions = mesh.geometry.attributes.position;
+                if (!colors || !positions) return;
+
+                let modified = false;
+                const radiusSq = brushParams.radius * brushParams.radius;
+                const center = brushCursor.position;
+                
+                const inverseMatrix = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
+                const localCenter = center.clone().applyMatrix4(inverseMatrix);
+                
+                const scale = new THREE.Vector3().setFromMatrixScale(mesh.matrixWorld);
+                const localRadiusSq = radiusSq / (scale.x * scale.x);
+
+                for (let i = 0; i < positions.count; i++) {
+                    const vx = positions.getX(i);
+                    const vy = positions.getY(i);
+                    const vz = positions.getZ(i);
+                    
+                    const dx = vx - localCenter.x;
+                    const dy = vy - localCenter.y;
+                    const dz = vz - localCenter.z;
+                    const distSq = dx*dx + dy*dy + dz*dz;
+
+                    if (distSq < localRadiusSq) {
+                        const dist = Math.sqrt(distSq);
+                        const localRadius = Math.sqrt(localRadiusSq);
+                        
+                        const normalizedDist = dist / localRadius;
+                        let falloffWeight = 1.0;
+                        
+                        if (brushParams.softness > 0.01) {
+                            const innerRadius = 1.0 - brushParams.softness;
+                            if (normalizedDist > innerRadius) {
+                                let t = (normalizedDist - innerRadius) / (1.0 - innerRadius);
+                                t = Math.max(0.0, Math.min(1.0, t));
+                                falloffWeight = 1.0 - (t * t * (3.0 - 2.0 * t));
+                            }
+                        } else {
+                            falloffWeight = 1.0;
+                        }
+
+                        let currentVal = colors.array[i * 4 + brushParams.channel];
+                        let newVal = currentVal;
+
+                        if (brushParams.mode === 'replace') {
+                            let targetVal = isErase ? 0.0 : brushParams.strength;
+                            let flow = falloffWeight * 0.4; 
+                            newVal = currentVal + (targetVal - currentVal) * flow;
+                        } else {
+                            let delta = falloffWeight * brushParams.strength * 0.05; 
+                            if (isErase) delta = -delta;
+                            newVal = currentVal + delta;
+                        }
+
+                        newVal = Math.max(0.0, Math.min(1.0, newVal));
+                        
+                        if(currentVal !== newVal) {
+                            colors.array[i * 4 + brushParams.channel] = newVal;
+                            modified = true;
+                        }
+                    }
+                }
+
+                if (modified) {
+                    colors.needsUpdate = true;
+                }
+            });
+        }
+
+        function updateHelpersFromSliders() {
+            if (!rawModel || currentBox.isEmpty()) return;
+            const size = new THREE.Vector3(); currentBox.getSize(size); const min = currentBox.min;
+            const sx = min.x + size.x * (document.getElementById('slStartX').value / 100); const sy = min.y + size.y * (document.getElementById('slStartY').value / 100); const sz = min.z + size.z * (document.getElementById('slStartZ').value / 100);
+            startHelper.position.set(sx, sy, sz);
+            const ex = min.x + size.x * (document.getElementById('slEndX').value / 100); const ey = min.y + size.y * (document.getElementById('slEndY').value / 100); const ez = min.z + size.z * (document.getElementById('slEndZ').value / 100);
+            endHelper.position.set(ex, ey, ez);
+            updateLineFromHelpers();
+            const maxDim = Math.max(size.x, size.y, size.z); const scale = maxDim * 0.015;
+            startHelper.scale.set(scale, scale, scale); endHelper.scale.set(scale, scale, scale);
+        }
+
+        function updateLineFromHelpers() {
+            const positions = axisLine.geometry.attributes.position.array;
+            positions[0] = startHelper.position.x; positions[1] = startHelper.position.y; positions[2] = startHelper.position.z;
+            positions[3] = endHelper.position.x; positions[4] = endHelper.position.y; positions[5] = endHelper.position.z;
+            axisLine.geometry.attributes.position.needsUpdate = true;
+        }
+
+        function updateSlidersFromHelpers() {
+            if (!currentBox || currentBox.isEmpty()) return;
+            const size = new THREE.Vector3(); currentBox.getSize(size); const min = currentBox.min;
+            if (transformControl.object === startHelper) {
+                document.getElementById('slStartX').value = size.x === 0 ? 50 : ((startHelper.position.x - min.x) / size.x) * 100;
+                document.getElementById('slStartY').value = size.y === 0 ? 0  : ((startHelper.position.y - min.y) / size.y) * 100;
+                document.getElementById('slStartZ').value = size.z === 0 ? 50 : ((startHelper.position.z - min.z) / size.z) * 100;
+            } else if (transformControl.object === endHelper) {
+                document.getElementById('slEndX').value = size.x === 0 ? 50 : ((endHelper.position.x - min.x) / size.x) * 100;
+                document.getElementById('slEndY').value = size.y === 0 ? 100: ((endHelper.position.y - min.y) / size.y) * 100;
+                document.getElementById('slEndZ').value = size.z === 0 ? 50 : ((endHelper.position.z - min.z) / size.z) * 100;
+            }
+        }
+
+        async function handleDrop(e) {
+            e.preventDefault(); const file = e.dataTransfer.files[0]; const reader = new FileReader();
+            document.getElementById('dropText').style.opacity = 0; document.getElementById('loadingOverlay').style.opacity = 1; document.getElementById('loadingMsg').innerHTML = 'FBX 载入与底层无损重构中<span class="loading-dots"></span>'; document.getElementById('sysConsole').innerHTML = ''; 
+            bakedMeshes = []; 
+            await logMsg(`▶️ 开始读取文件: ${file.name} (${(file.size/1024/1024).toFixed(2)} MB)`);
+            reader.onload = async (ev) => {
+                await logMsg("✓ 文件读取成功，正在执行法线与切线安全协议...");
+                setTimeout(async () => {
+                    try {
+                        if(rawModel) disposeHierarchy(rawModel); if(transformControl) transformControl.detach(); 
+                        rawModel = loader.parse(ev.target.result);
+                        let detectedNames = new Set(); let totalVerts = 0, totalTris = 0; let meshCount = 0;
+
+                        rawModel.traverse(child => {
+                            if (child.isMesh) {
+                                meshCount++; child.userData.originalMaterials = child.material; 
+                                child.castShadow = true; child.receiveShadow = true; child.frustumCulled = false; 
+                                const pos = child.geometry.attributes.position;
+                                if(pos) { totalVerts += pos.count; totalTris += child.geometry.index ? child.geometry.index.count / 3 : pos.count / 3; }
+
+                                const uvs = child.geometry.attributes.uv;
+                                if (uvs) {
+                                    for (let i = 0; i < uvs.count; i++) uvs.setY(i, 1.0 - uvs.getY(i));
+                                    uvs.needsUpdate = true;
+                                }
+                                if (child.geometry.attributes.position && child.geometry.attributes.normal && child.geometry.attributes.uv) {
+                                    try { child.geometry.computeTangents(); } catch (err) {}
+                                }
+
+                                detectedNames.add(child.name);
+                                if (Array.isArray(child.material)) child.material.forEach(m => { if(m.name) detectedNames.add(m.name); });
+                                else if (child.material && child.material.name) detectedNames.add(child.material.name);
+
+                                const makeWhiteMat = () => new THREE.MeshStandardMaterial({ color: 0xe0e0e0, roughness: 0.8, side: THREE.DoubleSide });
+                                if (Array.isArray(child.material)) child.material = child.material.map(makeWhiteMat);
+                                else child.material = makeWhiteMat();
+                            }
+                        });
+
+                        const snifferUI = document.getElementById('detectedNamesUI');
+                        snifferUI.innerHTML = '';
+                        if(detectedNames.size === 0) {
+                            snifferUI.innerHTML = '<p class="text-[9px] text-slate-500 font-mono">未检测到命名材质</p>';
+                        } else {
+                            Array.from(detectedNames).filter(n=>n.trim()!=="").forEach(matName => {
+                                const row = document.createElement('div');
+                                row.className = "flex justify-between items-center bg-slate-800/60 p-1 rounded mt-1 border border-slate-700/50";
+                                
+                                const nameSpan = document.createElement('span');
+                                nameSpan.className = "text-[9px] text-sky-200 truncate flex-1 font-mono";
+                                nameSpan.innerText = matName;
+                                nameSpan.title = matName;
+                                
+                                const btnGroup = document.createElement('div');
+                                btnGroup.className = "flex gap-1 ml-2";
+                                
+                                const createBtn = (label, targetId, hoverColor) => {
+                                    const btn = document.createElement('button');
+                                    btn.className = `px-1.5 py-0.5 bg-slate-900 border border-slate-600 ${hoverColor} hover:border-transparent text-slate-400 hover:text-white rounded text-[8px] transition-all cursor-pointer`;
+                                    btn.innerText = label;
+                                    btn.onclick = () => window.assignMaterialTo(targetId, matName);
+                                    return btn;
+                                };
+                                
+                                btnGroup.appendChild(createBtn('干', 'trunkKeys', 'hover:bg-sky-600'));
+                                btnGroup.appendChild(createBtn('枝', 'branchKeys', 'hover:bg-emerald-600'));
+                                btnGroup.appendChild(createBtn('叶', 'leafKeys', 'hover:bg-rose-600'));
+                                
+                                row.appendChild(nameSpan);
+                                row.appendChild(btnGroup);
+                                snifferUI.appendChild(row);
+                            });
+                        }
+
+                        document.getElementById('statVerts').innerText = totalVerts.toLocaleString(); document.getElementById('statTris').innerText = Math.round(totalTris).toLocaleString();
+                        await logMsg(`✓ 绝对无损解析完毕！发现 ${meshCount} 个独立材质网格。`);
+
+                        plantContainer.add(rawModel); plantContainer.position.set(0, 0, 0); plantContainer.rotation.set(0, 0, 0);
+                        plantContainer.updateMatrixWorld(true);
+                        
+                        // 🌟 关键修复：将所有子mesh的世界变换烘焙到几何体中，消除层级变换差异
+                        // 这样不同mesh在着色器中共享相同的局部空间，风力位移才能完全同步
+                        rawModel.updateMatrixWorld(true);
+                        const meshesToFlatten = [];
+                        rawModel.traverse(c => { if (c.isMesh) meshesToFlatten.push(c); });
+                        meshesToFlatten.forEach(m => {
+                            if (!m.geometry.attributes.position) return;
+                            m.geometry.applyMatrix4(m.matrixWorld);
+                            m.geometry.computeVertexNormals();
+                            if (m.geometry.attributes.uv) { try { m.geometry.computeTangents(); } catch(e) {} }
+                            m.position.set(0, 0, 0);
+                            m.rotation.set(0, 0, 0);
+                            m.scale.set(1, 1, 1);
+                            m.updateMatrix();
+                            m.matrixWorld.identity();
+                            m.matrixWorldAutoUpdate = false;
+                        });
+                        rawModel.position.set(0, 0, 0);
+                        rawModel.rotation.set(0, 0, 0);
+                        rawModel.scale.set(1, 1, 1);
+                        rawModel.updateMatrix();
+                        
+                        // 变换烘焙后再对齐地面
+                        alignToGround();
+                        plantContainer.updateMatrixWorld(true);
+                        currentBox.setFromObject(plantContainer);
+                        if(document.getElementById('cbCustomAxis').checked) { axisGroup.visible = true; updateHelpersFromSliders(); }
+
+                        document.getElementById('loadingOverlay').style.opacity = 0; document.getElementById('dropText').style.opacity = 1; document.getElementById('dropText').innerHTML = `<span class="text-sky-400">FBX 切线空间重构成功</span>`;
+                    } catch(err) {
+                        document.getElementById('loadingOverlay').style.opacity = 0; document.getElementById('dropText').style.opacity = 1; document.getElementById('dropText').innerText = "加载失败";
+                        await logMsg("❌ 解析 FBX 时发生致命错误！", false, true); console.error(err);
+                    }
+                }, 100); 
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function alignToGround() {
+            plantContainer.updateMatrixWorld(true); const finalBox = new THREE.Box3().setFromObject(plantContainer); plantContainer.position.y = -finalBox.min.y;
+            const size = new THREE.Vector3(); finalBox.getSize(size); const maxDim = Math.max(size.x, size.y, size.z);
+            camera.position.set(maxDim * 1.2, maxDim * 0.8, maxDim * 1.2); controls.target.set(0, size.y / 2, 0);
+            dirLight.shadow.camera.left = -maxDim*1.5; dirLight.shadow.camera.right = maxDim*1.5; dirLight.shadow.camera.top = maxDim*1.5; dirLight.shadow.camera.bottom = -maxDim*1.5; dirLight.shadow.camera.far = maxDim * 4; dirLight.shadow.camera.updateProjectionMatrix(); dirLight.position.set(maxDim, maxDim * 1.5, maxDim * 0.5);
+        }
+
+        async function applyWeightsAsync() {
+            if(!rawModel) { await logMsg("❌ 未检测到模型数据，已中止。", false, true); return; }
+            // smoothstep辅助函数：用于G通道柔和过渡
+            const smoothstep = (edge0, edge1, x) => { let t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0))); return t * t * (3 - 2 * t); };
+            plantContainer.updateMatrixWorld(true); 
+            // 使用rawModel的局部包围盒（不含plantContainer偏移），因为mesh的matrixWorld已是单位矩阵
+            const localBox = new THREE.Box3().setFromObject(rawModel);
+            const fullBox = new THREE.Box3().setFromObject(plantContainer);
+            const totalH = localBox.max.y - localBox.min.y; u.modelH.value = totalH;
+            const safeTotalH = totalH > 0.001 ? totalH : 1.0; // 防止水平模型除零
+            const useCustomAxis = document.getElementById('cbCustomAxis').checked; const pA = startHelper.position.clone(); const pB = endHelper.position.clone(); const vAB = new THREE.Vector3().subVectors(pB, pA); const lenSq = vAB.lengthSq();
+            const safeLenSq = lenSq > 0.0001 ? lenSq : 1.0; // 防止自定义轴重合时除零
+            if (useCustomAxis && lenSq > 0.0001) await logMsg(`▶️ [高阶模式] 启用矢量轴投影解算...`, true);
+
+            bakedMeshes = []; // 每次烘焙前清空
+
+            const meshes = []; rawModel.traverse(child => { if (child.isMesh && child.geometry.attributes.position) { meshes.push(child); bakedMeshes.push(child); } });
+
+            if (currentMode === 'tree') {
+                const uvMode = document.querySelector('input[name="uvMode"]:checked').value; 
+                const trunkKeys = document.getElementById('trunkKeys').value.toLowerCase().split(',').map(s=>s.trim()).filter(s=>s); 
+                const leafKeys = document.getElementById('leafKeys').value.toLowerCase().split(',').map(s=>s.trim()).filter(s=>s); 
+                const branchKeys = document.getElementById('branchKeys').value.toLowerCase().split(',').map(s=>s.trim()).filter(s=>s);
+                const branchFalloff = document.getElementById('slBranchFalloff') ? parseFloat(document.getElementById('slBranchFalloff').value) : 1.0;
+                
+                await logMsg(`▶️ 开始处理 ${meshes.length} 个网格 (树木模式)...`);
+
+                // 🌟 关键修复：先从所有mesh收集全局树干采样点，避免枝条mesh无树干顶点时退化为地面点
+                const globalTrunkSamples = [];
+                const globalTrunkRValues = []; // 每个采样点对应的R值(高度权重)
+                let globalMaxBranchDist = 0.01;
+                for (let meshIdx = 0; meshIdx < meshes.length; meshIdx++) {
+                    const child = meshes[meshIdx];
+                    const pos = child.geometry.attributes.position;
+                    const origMat = child.userData.originalMaterials;
+                    const groups = child.geometry.groups;
+                    const indices = child.geometry.index ? child.geometry.index.array : null;
+                    const partTypesPre = new Float32Array(pos.count);
+                    const checkTypePre = (mat) => {
+                        const searchStr = (child.name + "_" + (mat ? mat.name : "")).toLowerCase();
+                        if (leafKeys.some(k => searchStr.includes(k))) return 2.0; if (branchKeys.some(k => searchStr.includes(k))) return 1.0; if (trunkKeys.some(k => searchStr.includes(k))) return 0.0; return 0.0;
+                    };
+                    if (groups && groups.length > 0 && Array.isArray(origMat)) { groups.forEach(group => { const pType = checkTypePre(origMat[group.materialIndex]); for (let j = group.start; j < group.start + group.count; j++) partTypesPre[indices ? indices[j] : j] = pType; }); }
+                    else { const pType = checkTypePre(Array.isArray(origMat) ? origMat[0] : origMat); for (let i = 0; i < pos.count; i++) partTypesPre[i] = pType; }
+                    for (let i = 0; i < pos.count; i++) {
+                        if (partTypesPre[i] === 0.0) {
+                            // 矩阵已烘焙为单位矩阵，直接使用局部坐标
+                            const wP = new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i));
+                            globalTrunkSamples.push(wP);
+                            let rVal;
+                            if (useCustomAxis && lenSq > 0.0001) { const dx = wP.x - pA.x, dy = wP.y - pA.y, dz = wP.z - pA.z; rVal = Math.max(0, Math.min(1.0, (dx * vAB.x + dy * vAB.y + dz * vAB.z) / safeLenSq)); }
+                            else { rVal = Math.max(0, (wP.y - localBox.min.y) / safeTotalH); }
+                            globalTrunkRValues.push(rVal);
+                        }
+                    }
+                }
+                // 稀疏化全局树干采样
+                const globalSparseTrunk = [];
+                const globalSparseTrunkR = [];
+                if (globalTrunkSamples.length > 0) { let step = Math.max(1, Math.floor(globalTrunkSamples.length / 80)); for (let i = 0; i < globalTrunkSamples.length; i += step) { globalSparseTrunk.push(globalTrunkSamples[i]); globalSparseTrunkR.push(globalTrunkRValues[i]); } }
+                else { globalSparseTrunk.push(new THREE.Vector3(0, localBox.min.y, 0)); globalSparseTrunkR.push(0.0); }
+                await logMsg(`✓ 全局树干采样: ${globalSparseTrunk.length} 个锚点 (来自 ${globalTrunkSamples.length} 个树干顶点)`, true);
+
+                for (let meshIdx = 0; meshIdx < meshes.length; meshIdx++) {
+                    const child = meshes[meshIdx]; await logMsg(`[${meshIdx+1}/${meshes.length}] 正在提取分类: ${child.name.substring(0, 15)}...`);
+                    const pos = child.geometry.attributes.position; const uvs = child.geometry.attributes.uv; const colors = new Float32Array(pos.count * 4); const partTypes = new Float32Array(pos.count);
+                    const origMat = child.userData.originalMaterials; const groups = child.geometry.groups; const indices = child.geometry.index ? child.geometry.index.array : null;
+
+                    const checkType = (mat) => {
+                        const searchStr = (child.name + "_" + (mat ? mat.name : "")).toLowerCase();
+                        if (leafKeys.some(k => searchStr.includes(k))) return 2.0; if (branchKeys.some(k => searchStr.includes(k))) return 1.0; if (trunkKeys.some(k => searchStr.includes(k))) return 0.0; return 0.0; 
+                    };
+
+                    if (groups && groups.length > 0 && Array.isArray(origMat)) { groups.forEach(group => { const pType = checkType(origMat[group.materialIndex]); for (let j = group.start; j < group.start + group.count; j++) partTypes[indices ? indices[j] : j] = pType; }); } 
+                    else { const pType = checkType(Array.isArray(origMat) ? origMat[0] : origMat); for (let i = 0; i < pos.count; i++) partTypes[i] = pType; }
+
+                    // 矩阵已烘焙为单位矩阵，直接使用局部坐标，无需applyMatrix4
+                    const posArr = pos.array; // 直接访问底层TypedArray，避免getX/getY/getZ函数调用开销
+
+                    for (let i = 0; i < pos.count; i++) {
+                        const px = posArr[i * 3], py = posArr[i * 3 + 1], pz = posArr[i * 3 + 2];
+                        if (useCustomAxis && lenSq > 0.0001) { const dx = px - pA.x, dy = py - pA.y, dz = pz - pA.z; const t = (dx * vAB.x + dy * vAB.y + dz * vAB.z) / safeLenSq; colors[i*4] = Math.max(0, Math.min(1.0, t)); } 
+                        else { colors[i*4] = Math.max(0, (py - localBox.min.y) / safeTotalH); }
+                        colors[i*4+3] = 1.0;
+                    }
+                    
+                    // 使用全局树干采样替代单mesh局部采样
+                    const sparseTrunk = globalSparseTrunk;
+                    const sparseTrunkR = globalSparseTrunkR;
+                    // 预提取稀疏树干坐标到flat数组，避免遍历Vector3对象
+                    const stLen = sparseTrunk.length;
+                    const stX = new Float32Array(stLen), stY = new Float32Array(stLen), stZ = new Float32Array(stLen);
+                    for (let ti = 0; ti < stLen; ti++) { stX[ti] = sparseTrunk[ti].x; stY[ti] = sparseTrunk[ti].y; stZ[ti] = sparseTrunk[ti].z; }
+
+                    // 合并两遍循环为一遍：同时计算maxBranchDist + distToTrunkArr + nearestTrunkR
+                    let maxBranchDist = 0.01;
+                    const nearestTrunkR = new Float32Array(pos.count);
+                    const distToTrunkArr = new Float32Array(pos.count);
+                    for (let i = 0; i < pos.count; i++) {
+                        if (partTypes[i] > 0.5) {
+                            const px = posArr[i * 3], py = posArr[i * 3 + 1], pz = posArr[i * 3 + 2];
+                            let minDistSq = Infinity; let bestIdx = 0;
+                            for (let ti = 0; ti < stLen; ti++) { const dx = px - stX[ti], dy = py - stY[ti], dz = pz - stZ[ti]; const dSq = dx*dx + dy*dy + dz*dz; if(dSq < minDistSq) { minDistSq = dSq; bestIdx = ti; } }
+                            const dist = Math.sqrt(minDistSq);
+                            if (dist > maxBranchDist) maxBranchDist = dist;
+                            distToTrunkArr[i] = dist;
+                            nearestTrunkR[i] = sparseTrunkR[bestIdx];
+                        } else {
+                            distToTrunkArr[i] = 0; nearestTrunkR[i] = colors[i*4];
+                        }
+                    }
+
+                    const alias = new Int32Array(pos.count); const posMap = new Map();
+                    for (let i = 0; i < pos.count; i++) {
+                        const typeStr = partTypes[i] === 2.0 ? "L" : (partTypes[i] === 1.0 ? "B" : "T"); const key = `${Math.round(posArr[i*3]*100)}_${Math.round(posArr[i*3+1]*100)}_${Math.round(posArr[i*3+2]*100)}_${typeStr}`;
+                        if (posMap.has(key)) alias[i] = posMap.get(key); else { posMap.set(key, i); alias[i] = i; }
+                    }
+
+                    const adj = new Map(); const addEdge = (u, v) => { if (u === v) return; let list = adj.get(u); if (!list) { list = []; adj.set(u, list); } list.push(v); };
+                    if (indices) { for (let i = 0; i < indices.length; i += 3) { const a = alias[indices[i]], b = alias[indices[i+1]], c = alias[indices[i+2]]; addEdge(a, b); addEdge(b, a); addEdge(b, c); addEdge(c, b); addEdge(c, a); addEdge(a, c); } } 
+                    else { for (let i = 0; i < pos.count; i += 3) { const a = alias[i], b = alias[i+1], c = alias[i+2]; addEdge(a, b); addEdge(b, a); addEdge(b, c); addEdge(c, b); addEdge(c, a); addEdge(a, c); } }
+
+                    const visited = new Uint8Array(pos.count); const anchorMapX = new Float32Array(pos.count); const anchorMapY = new Float32Array(pos.count); const anchorMapZ = new Float32Array(pos.count);
+                    const phaseMap = new Float32Array(pos.count); const leafGradientMap = new Float32Array(pos.count); const branchInheritMap = new Float32Array(pos.count); 
+
+                    for (let i = 0; i < pos.count; i++) {
+                        const startAlias = alias[i];
+                        if (!visited[startAlias] && partTypes[i] > 0.5) {
+                            const island = []; const stack = [startAlias]; visited[startAlias] = 1; const isLeafMode = partTypes[i] === 2.0;
+
+                            while (stack.length > 0) {
+                                const curr = stack.pop(); island.push(curr); const neighbors = adj.get(curr);
+                                if (neighbors) { for (let j = 0; j < neighbors.length; j++) { const n = neighbors[j]; if (!visited[n] && (isLeafMode ? partTypes[n] === 2.0 : partTypes[n] === 1.0)) { visited[n] = 1; stack.push(n); } } }
+                            }
+                            
+                            let localAnchor = new THREE.Vector3(); let cX = 0, cY = 0, cZ = 0; 
+                            island.forEach(a => { cX += posArr[a * 3]; cY += posArr[a * 3 + 1]; cZ += posArr[a * 3 + 2]; });
+                            if(island.length > 0) { cX /= island.length; cY /= island.length; cZ /= island.length; }
+                            let islandHash = Math.abs(Math.sin(cX * 12.9898 + cY * 78.233 + cZ * 37.719) * 43758.5453); islandHash = islandHash - Math.floor(islandHash); 
+
+                            let minRootDistToTrunk = Infinity;
+                            island.forEach(a => {
+                                const px = posArr[a * 3], py = posArr[a * 3 + 1], pz = posArr[a * 3 + 2]; let minDistToT = Infinity;
+                                for (let ti = 0; ti < stLen; ti++) { const dx = px - stX[ti], dy = py - stY[ti], dz = pz - stZ[ti]; const dSq = dx*dx + dy*dy + dz*dz; if(dSq < minDistToT) minDistToT = dSq; }
+                                if (minDistToT < minRootDistToTrunk) minRootDistToTrunk = minDistToT;
+                            });
+                            
+                            let normalizedRootDist = Math.min(1.0, Math.sqrt(minRootDistToTrunk) / (maxBranchDist + 0.0001));
+
+                            if (isLeafMode) {
+                                // 叶片G通道：不受rootZone约束，直接用归一化距离映射
+                                // 叶片G值决定其在树干/枝条上的"继承摇摆"，靠近树干=0是合理的自然行为
+                                let leafG = Math.pow(normalizedRootDist, 1.5);
+                                let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity, minPosY = Infinity, maxPosY = -Infinity;
+                                island.forEach(a => {
+                                    if (uvs) { let u = uvs.getX(a), v = uvs.getY(a); if(u < minU) minU = u; if(u > maxU) maxU = u; if(v < minV) minV = v; if(v > maxV) maxV = v; }
+                                    let py = posArr[a * 3 + 1]; if(py < minPosY) minPosY = py; if(py > maxPosY) maxPosY = py;
+                                });
+
+                                let bestVal = (uvMode === 'vmin' || uvMode === 'umin') ? Infinity : -Infinity; let bestUvRootIdx = island[0];
+                                
+                                island.forEach(a => {
+                                    let val = 0; if (uvs) val = (uvMode.includes('u')) ? uvs.getX(a) : uvs.getY(a); else val = posArr[a * 3 + 1];
+                                    let isBetter = (uvMode.includes('min')) ? (val < bestVal) : (val > bestVal); if (isBetter) { bestVal = val; bestUvRootIdx = a; }
+
+                                    let grad = 1.0;
+                                    if (uvs) {
+                                        let u = uvs.getX(a), v = uvs.getY(a);
+                                        if (uvMode === 'vmin') grad = (maxV > minV) ? (v - minV) / (maxV - minV) : 1.0; else if (uvMode === 'vmax') grad = (maxV > minV) ? (maxV - v) / (maxV - minV) : 1.0; else if (uvMode === 'umin') grad = (maxU > minU) ? (u - minU) / (maxU - minU) : 1.0; else if (uvMode === 'umax') grad = (maxU > minU) ? (maxU - u) / (maxU - minU) : 1.0;
+                                    } else {
+                                        grad = (maxPosY > minPosY) ? (posArr[a * 3 + 1] - minPosY) / (maxPosY - minPosY) : 1.0;
+                                    }
+                                    leafGradientMap[a] = grad;
+                                });
+                                localAnchor.set(posArr[bestUvRootIdx * 3], posArr[bestUvRootIdx * 3 + 1], posArr[bestUvRootIdx * 3 + 2]); island.forEach(a => branchInheritMap[a] = leafG);
+
+                            } else { localAnchor.set(0,0,0); island.forEach(a => branchInheritMap[a] = 0.0); }
+
+                            island.forEach(a => { anchorMapX[a] = localAnchor.x; anchorMapY[a] = localAnchor.y; anchorMapZ[a] = localAnchor.z; phaseMap[a] = islandHash; });
+                        }
+                    }
+                    
+                    for (let i = 0; i < pos.count; i++) {
+                        const a = alias[i];
+                        if (partTypes[i] === 2.0) { colors[i*4+2] = leafGradientMap[a]; colors[i*4+1] = branchInheritMap[a]; colors[i*4+3] = phaseMap[a]; } 
+                        else if (partTypes[i] === 1.0) {
+                            let distToTrunk = distToTrunkArr[i]; let rawWeight = Math.min(1.0, distToTrunk / (maxBranchDist + 0.0001)); 
+                            // 枝条G通道：使用连续幂曲线实现根部锚定，无阶跃过渡
+                            // pow(rawWeight, anchorPow) 使靠近树干的顶点G值自然趋向0
+                            // anchorPow越大，根部锚定范围越宽，过渡越柔和
+                            let anchorPow = 2.5;
+                            let weight = Math.pow(Math.max(0, rawWeight), anchorPow * branchFalloff);
+                            // R值锚定混合：仅在紧贴树干的极小范围内生效(0~0.15)
+                            // 用smoothstep保证过渡柔和，但范围严格限制在枝条根部接缝处
+                            let anchorBlend = 1.0 - smoothstep(0.0, 0.15, rawWeight);
+                            colors[i*4] = colors[i*4] * (1.0 - anchorBlend) + nearestTrunkR[i] * anchorBlend;
+                            colors[i*4+1] = weight; colors[i*4+2] = 0.0; colors[i*4+3] = phaseMap[a];
+                        }
+                        // 叶片：仅极靠近树干时做轻微R值同步
+                        if (partTypes[i] === 2.0) {
+                            let rawDist = Math.min(1.0, distToTrunkArr[i] / (maxBranchDist + 0.0001));
+                            let anchorBlend = 1.0 - smoothstep(0.0, 0.1, rawDist);
+                            colors[i*4] = colors[i*4] * (1.0 - anchorBlend) + nearestTrunkR[i] * anchorBlend;
+                        }
+                    }
+                    
+                    // 🌟 修正叶片G通道：匹配最近枝条的G值，防止风动时叶片脱离树枝
+                    // 收集枝条顶点的R/G值样本
+                    const bgSampX = []; const bgSampY = []; const bgSampZ = []; const bgSampG = []; const bgSampR = [];
+                    for (let i = 0; i < pos.count; i++) {
+                        if (partTypes[i] === 1.0) {
+                            bgSampX.push(posArr[i*3]); bgSampY.push(posArr[i*3+1]); bgSampZ.push(posArr[i*3+2]);
+                            bgSampG.push(colors[i*4+1]); bgSampR.push(colors[i*4]);
+                        }
+                    }
+                    const totalBG = bgSampX.length;
+                    const sbgX = []; const sbgY = []; const sbgZ = []; const sbgG = []; const sbgR = [];
+                    if (totalBG > 0) {
+                        const step = Math.max(1, Math.floor(totalBG / 150));
+                        for (let i = 0; i < totalBG; i += step) {
+                            sbgX.push(bgSampX[i]); sbgY.push(bgSampY[i]); sbgZ.push(bgSampZ[i]);
+                            sbgG.push(bgSampG[i]); sbgR.push(bgSampR[i]);
+                        }
+                    }
+                    const sbgLen = sbgX.length;
+                    // 对每个叶片顶点，用锚点位置查找最近枝条的R/G值
+                    const anchorRG = new Float32Array(pos.count * 2);
+                    if (sbgLen > 0) {
+                        for (let i = 0; i < pos.count; i++) {
+                            if (partTypes[i] === 2.0) {
+                                const a = alias[i];
+                                const ax = anchorMapX[a], ay = anchorMapY[a], az = anchorMapZ[a];
+                                let minDSq = Infinity; let bestG = 0, bestR = 0;
+                                for (let j = 0; j < sbgLen; j++) {
+                                    const dx = ax - sbgX[j], dy = ay - sbgY[j], dz = az - sbgZ[j];
+                                    const dSq = dx*dx + dy*dy + dz*dz;
+                                    if (dSq < minDSq) { minDSq = dSq; bestG = sbgG[j]; bestR = sbgR[j]; }
+                                }
+                                colors[i*4+1] = bestG; // 叶片G = 锚点处枝条G（导出后UE5也生效）
+                                anchorRG[i*2] = bestR; anchorRG[i*2+1] = bestG;
+                            } else {
+                                anchorRG[i*2] = colors[i*4]; anchorRG[i*2+1] = colors[i*4+1];
+                            }
+                        }
+                    } else {
+                        for (let i = 0; i < pos.count; i++) { anchorRG[i*2] = colors[i*4]; anchorRG[i*2+1] = colors[i*4+1]; }
+                    }
+                    await logMsg(`✓ 叶片G通道修正: ${sbgLen} 个枝条采样点 (叶片锚定至最近枝条)`, true);
+
+                    child.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+                    const phaseArray = new Float32Array(pos.count); const anchorArray = new Float32Array(pos.count * 3);
+                    for(let i=0; i<pos.count; i++) { phaseArray[i] = colors[i*4+3]; const a = alias[i]; anchorArray[i*3] = anchorMapX[a]; anchorArray[i*3+1] = anchorMapY[a]; anchorArray[i*3+2] = anchorMapZ[a]; }
+                    child.geometry.setAttribute('aPhase', new THREE.BufferAttribute(phaseArray, 1)); child.geometry.setAttribute('aAnchor', new THREE.BufferAttribute(anchorArray, 3)); child.geometry.setAttribute('aAnchorRG', new THREE.BufferAttribute(anchorRG, 2)); child.geometry.setAttribute('aPartType', new THREE.BufferAttribute(partTypes, 1));
+                    
+                    const enableColorPreview = (mat) => {
+                        const newMat = mat.clone(); newMat.vertexColors = true;
+                        newMat.onBeforeCompile = (shader) => {
+                            shader.uniforms.uViewMode = u.viewMode; shader.uniforms.uTime = u.time; shader.uniforms.uWindStrength = u.windStrength; shader.uniforms.uWindAngle = u.windAngle;
+                            shader.uniforms.uModelHeight = u.modelH; shader.uniforms.uLeafFlex = u.leafFlex; shader.uniforms.uTrunkStiffness = u.trunkStiffness; 
+                            shader.uniforms.uBranchFlex = u.branchFlex; shader.uniforms.uGustStrength = u.gustStrength; shader.uniforms.uGustFreq = u.gustFreq; shader.uniforms.uGustSwirl = u.gustSwirl;
+                            shader.uniforms.uObjectPos = u.objectPos;
+                            
+                            shader.vertexShader = `attribute float aPhase; attribute vec3 aAnchor; attribute vec2 aAnchorRG; attribute float aPartType; varying vec4 vVColor; varying float vPartType; uniform float uTime; uniform float uWindStrength; uniform float uWindAngle; uniform float uModelHeight; uniform float uViewMode; uniform float uLeafFlex; uniform float uTrunkStiffness; uniform float uBranchFlex; uniform float uGustStrength; uniform float uGustFreq; uniform float uGustSwirl; uniform vec3 uObjectPos; vec3 rotateVector(vec3 v, vec3 axis, float angle) { return v * cos(angle) + cross(axis, v) * sin(angle) + axis * dot(axis, v) * (1.0 - cos(angle)); }\n` + shader.vertexShader;
+                            
+                            shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', `
+                                #include <beginnormal_vertex>
+                                if (uViewMode < -0.5 && aPartType < 2.5) {
+                                    float angleRad_n = radians(uWindAngle); vec2 windDir_n = vec2(sin(angleRad_n), cos(angleRad_n));
+                                    float safeR = clamp(color.r, 0.0, 1.0); float safeB = clamp(color.b, 0.0, 1.0);
+                                    float moveR_n = (aPartType > 1.5) ? aAnchorRG.x : safeR;
+                                    float gustPhase1_n = dot(uObjectPos, vec3(windDir_n.x, 0.0, windDir_n.y)) * 0.005 - uTime * uGustFreq; float gustPhase2_n = dot(uObjectPos, vec3(windDir_n.x, 0.0, windDir_n.y)) * 0.003 - uTime * uGustFreq * 0.732 + 1.5;
+                                    float gustWave_n = pow(max(0.0, sin(gustPhase1_n) * sin(gustPhase2_n)), 3.0); float currentInt_n = uWindStrength * (1.0 + gustWave_n * uGustStrength);
+                                    vec3 baseWind_n = vec3(windDir_n.x, 0.0, windDir_n.y); vec3 crossWind_n = normalize(cross(baseWind_n, vec3(0.0, 1.0, 0.0)) + vec3(0.001, 0.0, 0.0));
+                                    float dirNoise_n = sin(gustPhase1_n * 1.7) * cos(gustPhase2_n * 2.3); vec3 dynWindDir_n = normalize(baseWind_n + crossWind_n * dirNoise_n * uGustSwirl);
+                                    float trunkWeight_n = pow(moveR_n, uTrunkStiffness); vec3 macroNormal = normalize(objectNormal + dynWindDir_n * trunkWeight_n * (currentInt_n * 0.05));
+                                    float cutterHash_n = fract(sin(dot(aAnchor, vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 6.28;
+                                    vec3 rotAxis = normalize(vec3(sin(cutterHash_n), cos(cutterHash_n * 1.5), sin(cutterHash_n * 2.0))); float t_base_n = uTime * uWindStrength; float rotAngle = sin(t_base_n * 10.0 + cutterHash_n) * safeB * min(currentInt_n, 2.0) * uLeafFlex;
+                                    objectNormal = mix(macroNormal, rotateVector(macroNormal, rotAxis, rotAngle), safeB);
+                                }
+                            `);
+                            shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+                                #include <begin_vertex>
+                                vVColor = vec4(color.rgb, aPhase); vPartType = aPartType;
+                                if (uViewMode < -0.5) {
+                                    float angleRad = radians(uWindAngle); vec3 windDir = vec3(sin(angleRad), 0.0, cos(angleRad)); float t_base = uTime * uWindStrength; 
+                                    float safeR = clamp(color.r, 0.0, 1.0); float safeG = clamp(color.g, 0.0, 1.0); float safeB = clamp(color.b, 0.0, 1.0); float leafPhase = clamp(aPhase, 0.0, 1.0) * 6.28318;
+                                    // 🌟 叶片使用锚点处的枝条R/G计算基础位移，确保叶片跟随枝条不脱离
+                                    float moveR = (aPartType > 1.5) ? aAnchorRG.x : safeR;
+                                    float moveG = (aPartType > 1.5) ? aAnchorRG.y : safeG;
+                                    float gustPhase1 = dot(uObjectPos, windDir) * 0.005 - uTime * uGustFreq; float gustPhase2 = dot(uObjectPos, windDir) * 0.003 - uTime * uGustFreq * 0.732 + 1.5;
+                                    float gustWave = pow(max(0.0, sin(gustPhase1) * sin(gustPhase2)), 3.0); float currentIntensity = uWindStrength * (1.0 + gustWave * uGustStrength);
+                                    vec3 crossWind = normalize(cross(windDir, vec3(0.0, 1.0, 0.0)) + vec3(0.001, 0.0, 0.0)); float dirNoise = sin(gustPhase1 * 1.7) * cos(gustPhase2 * 2.3); vec3 dynWindDir = normalize(windDir + crossWind * dirNoise * uGustSwirl);
+                                    float trunkWave = sin(t_base * 0.5 - moveR * 1.5); float trunkWeight = pow(moveR, uTrunkStiffness); vec3 trunkMove = dynWindDir * (trunkWave + 1.0) * trunkWeight * uModelHeight * 0.02 * currentIntensity;
+                                    
+                                    // 🌟 核心修改：释放束缚的流体中观位移
+                                    float branchWave1 = sin(t_base * 1.2 - moveR * 2.5);
+                                    float branchWave2 = cos(t_base * 0.8 + moveR * 1.5);
+                                    vec3 branchPush = dynWindDir * branchWave1; 
+                                    vec3 branchBounce = vec3(0.0, branchWave2 * 0.5, 0.0); 
+                                    vec3 branchMove = (branchPush + branchBounce) * moveG * uModelHeight * 0.006 * currentIntensity * uBranchFlex;
+                                    
+                                    // 柔和自然下垂补偿，彻底移除生硬边界墙
+                                    vec2 localXZ = position.xz; 
+                                    float outwardMove = dot(branchMove.xz, normalize(localXZ + 0.001));
+                                    if (outwardMove > 0.0) {
+                                        branchMove.y -= outwardMove * 0.3 * moveG;
+                                    }
+                                    
+                                    float leafWave = sin(t_base * 8.0 + leafPhase * 2.0) * cos(t_base * 11.0 + leafPhase); vec3 leafLocalPos = position - aAnchor; float cutterHash = fract(sin(dot(aAnchor, vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 6.28;
+                                    vec3 rotAxisPos = normalize(vec3(sin(cutterHash), cos(cutterHash * 1.5), sin(cutterHash * 2.0))); float rotAnglePos = sin(t_base * 10.0 + cutterHash) * safeB * min(currentIntensity, 2.0) * uLeafFlex;
+                                    vec3 rotatedLocalPos = rotateVector(leafLocalPos, rotAxisPos, rotAnglePos); vec3 leafMove = (aAnchor + rotatedLocalPos) - position;
+                                    transformed += trunkMove + branchMove + leafMove;
+                                }
+                            `);
+                            shader.fragmentShader = `uniform float uViewMode; varying vec4 vVColor; varying float vPartType;\n` + shader.fragmentShader;
+                            shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+                                #include <color_fragment>
+                                // 视图模式过滤：R/G/B通道应显示所有部件的对应值，不丢弃
+                                // 仅在特定模式下高亮特定部件类型
+                                if (uViewMode > 2.5 && uViewMode < 3.5 && vPartType != 1.0 && vPartType != 3.0) discard; // G通道只显示枝条+草地
+                                if (uViewMode > 3.5 && uViewMode < 4.5 && vPartType != 2.0 && vPartType != 3.0) discard; // B通道只显示叶片+草地
+                                diffuseColor = vec4(mix(vec3(0.6), vec3(0.2, 0.4, 0.2), pow(vVColor.r, 2.2)), 1.0);
+                            `);
+                            shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', `
+                                #include <dithering_fragment>
+                                if (uViewMode > 0.5) {
+                                    if (uViewMode > 1.5 && uViewMode < 2.5) gl_FragColor = vec4(vec3(pow(vVColor.r, 2.2)), 1.0);
+                                    else if (uViewMode > 2.5 && uViewMode < 3.5) gl_FragColor = vec4(vec3(pow(vVColor.g, 2.2)), 1.0);
+                                    else if (uViewMode > 3.5 && uViewMode < 4.5) gl_FragColor = vec4(vec3(pow(vVColor.b, 2.2)), 1.0);
+                                    else if (uViewMode > 4.5) gl_FragColor = vec4(vec3(vVColor.a), 1.0);
+                                    else if (uViewMode > 0.5 && uViewMode < 1.5) gl_FragColor = vec4(vVColor.rgb, 1.0);
+                                }
+                            `);
+                        };
+                        return newMat;
+                    };
+                    if (Array.isArray(child.material)) child.material = child.material.map(m => enableColorPreview(m)); else child.material = enableColorPreview(child.material);
+                }
+            } else if (currentMode === 'grass') {
+                await logMsg(`▶️ 开始处理草地流体模式...`);
+                for (let meshIdx = 0; meshIdx < meshes.length; meshIdx++) {
+                    const child = meshes[meshIdx];
+                    const pos = child.geometry.attributes.position; const colors = new Float32Array(pos.count * 4); 
+                    const alias = new Int32Array(pos.count); const posMap = new Map();
+                    for (let i = 0; i < pos.count; i++) {
+                        const key = `${Math.round(pos.array[i*3]*100)}_${Math.round(pos.array[i*3+1]*100)}_${Math.round(pos.array[i*3+2]*100)}`;
+                        if (posMap.has(key)) alias[i] = posMap.get(key); else { posMap.set(key, i); alias[i] = i; }
+                    }
+                    const adj = new Map(); const addEdge = (u, v) => { if (u === v) return; let list = adj.get(u); if (!list) { list = []; adj.set(u, list); } list.push(v); };
+                    const indices = child.geometry.index ? child.geometry.index.array : null;
+                    if (indices) { for (let i = 0; i < indices.length; i += 3) { const a = alias[indices[i]], b = alias[indices[i+1]], c = alias[indices[i+2]]; addEdge(a, b); addEdge(b, a); addEdge(b, c); addEdge(c, b); addEdge(c, a); addEdge(a, c); } } 
+                    else { for (let i = 0; i < pos.count; i += 3) { const a = alias[i], b = alias[i+1], c = alias[i+2]; addEdge(a, b); addEdge(b, a); addEdge(b, c); addEdge(c, b); addEdge(c, a); addEdge(a, c); } }
+
+                    const visited = new Uint8Array(pos.count); const phaseMap = new Float32Array(pos.count); const grassGradientMap = new Float32Array(pos.count);
+                    for (let i = 0; i < pos.count; i++) {
+                        const startAlias = alias[i];
+                        if (!visited[startAlias]) {
+                            const island = []; const stack = [startAlias]; visited[startAlias] = 1;
+                            while (stack.length > 0) {
+                                const curr = stack.pop(); island.push(curr); const neighbors = adj.get(curr);
+                                if (neighbors) { for (let j = 0; j < neighbors.length; j++) { const n = neighbors[j]; if (!visited[n]) { visited[n] = 1; stack.push(n); } } }
+                            }
+                            let cX = 0, cY = 0, cZ = 0; let minPosY = Infinity, maxPosY = -Infinity;
+                            const gPosArr = pos.array;
+                            island.forEach(a => {
+                                const px = gPosArr[a * 3], py = gPosArr[a * 3 + 1], pz = gPosArr[a * 3 + 2];
+                                if(py < minPosY) minPosY = py; if(py > maxPosY) maxPosY = py;
+                                cX += px; cY += py; cZ += pz;
+                            });
+                            if(island.length > 0) { cX /= island.length; cY /= island.length; cZ /= island.length; }
+                            let islandHash = Math.abs(Math.sin(cX * 12.9898 + cY * 78.233 + cZ * 37.719) * 43758.5453); islandHash = islandHash - Math.floor(islandHash); 
+                            island.forEach(a => { let grad = (maxPosY > minPosY) ? (gPosArr[a * 3 + 1] - minPosY) / (maxPosY - minPosY) : 1.0; grassGradientMap[a] = grad; phaseMap[a] = islandHash; });
+                        }
+                    }
+                    const partTypes = new Float32Array(pos.count); const phaseArray = new Float32Array(pos.count);
+                    for (let i = 0; i < pos.count; i++) {
+                        const a = alias[i]; colors[i*4] = grassGradientMap[a]; colors[i*4+1] = 0.0; colors[i*4+2] = grassGradientMap[a]; colors[i*4+3] = phaseMap[a];
+                        phaseArray[i] = phaseMap[a]; partTypes[i] = 3.0;
+                    }
+                    child.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 4)); child.geometry.setAttribute('aPhase', new THREE.BufferAttribute(phaseArray, 1)); child.geometry.setAttribute('aPartType', new THREE.BufferAttribute(partTypes, 1));
+                    
+                    const enableColorPreviewGrass = (mat) => {
+                        const newMat = mat.clone(); newMat.vertexColors = true;
+                        newMat.onBeforeCompile = (shader) => {
+                            shader.uniforms.uViewMode = u.viewMode; shader.uniforms.uTime = u.time; shader.uniforms.uWindStrength = u.windStrength; shader.uniforms.uWindAngle = u.windAngle;
+                            shader.uniforms.uModelHeight = u.modelH; shader.uniforms.uLeafFlex = u.leafFlex; shader.uniforms.uTrunkStiffness = u.trunkStiffness; shader.uniforms.uGustStrength = u.gustStrength; shader.uniforms.uGustFreq = u.gustFreq; shader.uniforms.uGustSwirl = u.gustSwirl;
+                            shader.uniforms.uObjectPos = u.objectPos;
+                            shader.vertexShader = `attribute float aPhase; attribute float aPartType; varying vec4 vVColor; varying float vPartType; uniform float uTime; uniform float uWindStrength; uniform float uWindAngle; uniform float uModelHeight; uniform float uViewMode; uniform float uLeafFlex; uniform float uTrunkStiffness; uniform float uBranchFlex; uniform float uGustStrength; uniform float uGustFreq; uniform float uGustSwirl; uniform vec3 uObjectPos;\n` + shader.vertexShader;
+                            shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+                                #include <begin_vertex>
+                                vVColor = vec4(color.rgb, aPhase); vPartType = aPartType;
+                                if (uViewMode < -0.5) {
+                                    float angleRad = radians(uWindAngle); vec3 windDir = vec3(sin(angleRad), 0.0, cos(angleRad)); float t_base = uTime * uWindStrength; 
+                                    float safeB = clamp(color.b, 0.0, 1.0); float safeR = clamp(color.r, 0.0, 1.0); float leafPhase = clamp(aPhase, 0.0, 1.0) * 6.28318;
+                                    float gustPhase1 = dot(uObjectPos, windDir) * 0.005 - uTime * uGustFreq; float gustPhase2 = dot(uObjectPos, windDir) * 0.003 - uTime * uGustFreq * 0.732 + 1.5;
+                                    float gustWave = pow(max(0.0, sin(gustPhase1) * sin(gustPhase2)), 3.0); float currentIntensity = uWindStrength * (1.0 + gustWave * uGustStrength);
+                                    vec3 crossWind = normalize(cross(windDir, vec3(0.0, 1.0, 0.0)) + vec3(0.001, 0.0, 0.0)); float dirNoise = sin(gustPhase1 * 1.7) * cos(gustPhase2 * 2.3); vec3 dynWindDir = normalize(windDir + crossWind * dirNoise * uGustSwirl);
+                                    float grassWave = sin(t_base * 8.0 + leafPhase * 2.0) * cos(t_base * 11.0 + leafPhase); vec3 grassMove = (dynWindDir + vec3(0.0, 1.0, 0.0)) * grassWave * safeB * uModelHeight * 0.005 * currentIntensity * uLeafFlex;
+                                    float baseBend = pow(safeR, uTrunkStiffness); vec3 baseMove = dynWindDir * baseBend * uModelHeight * 0.02 * currentIntensity;
+                                    transformed += grassMove + baseMove;
+                                }
+                            `);
+                            shader.fragmentShader = `uniform float uViewMode; varying vec4 vVColor; varying float vPartType;\n` + shader.fragmentShader;
+                            shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+                                #include <color_fragment>
+                                diffuseColor = vec4(mix(vec3(0.6), vec3(0.2, 0.4, 0.2), pow(vVColor.r, 2.2)), 1.0);
+                            `);
+                            shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', `
+                                #include <dithering_fragment>
+                                if (uViewMode > 0.5) {
+                                    if (uViewMode > 1.5 && uViewMode < 2.5) gl_FragColor = vec4(vec3(pow(vVColor.r, 2.2)), 1.0); else if (uViewMode > 2.5 && uViewMode < 3.5) gl_FragColor = vec4(vec3(pow(vVColor.g, 2.2)), 1.0); else if (uViewMode > 3.5 && uViewMode < 4.5) gl_FragColor = vec4(vec3(pow(vVColor.b, 2.2)), 1.0); else if (uViewMode > 4.5) gl_FragColor = vec4(vec3(vVColor.a), 1.0); else if (uViewMode > 0.5 && uViewMode < 1.5) gl_FragColor = vec4(vVColor.rgb, 1.0);
+                                }
+                            `);
+                        }; return newMat;
+                    };
+                    if (Array.isArray(child.material)) child.material = child.material.map(m => enableColorPreviewGrass(m)); else child.material = enableColorPreviewGrass(child.material);
+                }
+            } 
+            document.getElementById('windPanel').style.display = 'block'; document.getElementById('modeWind').checked = true; u.viewMode.value = -1.0; document.getElementById('miniWindControl').style.display = 'block';
+            await logMsg("✅ 矢量解算完毕！随时可进行无污染导出！", true);
+        }
+
+        function animate() { requestAnimationFrame(animate); u.time.value = clock.getElapsedTime(); if(plantContainer) u.objectPos.value.copy(plantContainer.position); controls.update(); renderer.render(scene, camera); }
+    </script>
+</body>
+</html>
